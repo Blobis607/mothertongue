@@ -1,4 +1,4 @@
-"""First-Day Helper: checks a beginner's OpenMinion setup and explains it.
+"""MotherTongue: checks a beginner's OpenMinion setup and explains it.
 
 Safety: the checks only read. Everything OpenMinion saves goes into the .om
 folder next to this file. The one optional file (setup-report.md) is written
@@ -27,6 +27,10 @@ PROVIDERS = {
     "groq": ("llama-3.3-70b-versatile", "GROQ_API_KEY"),
 }
 
+# code -> language name. Models are weaker in some of these, so the helper
+# always adds an English copy, and README says which ones a human has checked.
+LANGS = {"en": "English", "yo": "Yoruba", "ig": "Igbo", "ha": "Hausa", "sw": "Swahili"}
+
 INSTRUCTIONS = (
     "You help an absolute beginner. Call check_setup, then explain each result "
     "in short plain English and say what to do about any problem. Define any "
@@ -35,24 +39,35 @@ INSTRUCTIONS = (
 )
 
 
-def run_checks(provider):
-    """Return (name, passed, hint) for each check. Reads only."""
+def installed_version():
     try:
-        version = metadata.version("openminion")
+        return metadata.version("openminion")
     except metadata.PackageNotFoundError:
-        version = None
+        return None
+
+
+def run_checks(provider, env=None, py=None, in_venv=None, version="auto"):
+    """Return (name, passed, hint) for each check. Reads only.
+
+    The extra arguments let tests pretend a setup is broken without touching
+    the real machine.
+    """
+    env = os.environ if env is None else env
+    py = sys.version_info if py is None else py
+    in_venv = (sys.prefix != sys.base_prefix) if in_venv is None else in_venv
+    version = installed_version() if version == "auto" else version
     key_name = PROVIDERS[provider][1]
     checks = [
-        ("Python 3.11 or newer", sys.version_info >= (3, 11),
+        ("Python 3.11 or newer", tuple(py[:2]) >= (3, 11),
          "Install a newer Python from python.org."),
-        ("Running in a virtual environment", sys.prefix != sys.base_prefix,
+        ("Running in a virtual environment", in_venv,
          "A virtual environment is a private toolbox for one project. See README."),
         (f"OpenMinion installed ({version or 'not found'})", version is not None,
          "Run: pip install -r requirements.txt"),
     ]
     if key_name:
         # Only ever report whether the key exists, never its value.
-        checks.append((f"{key_name} is set", bool(os.environ.get(key_name)),
+        checks.append((f"{key_name} is set", bool(env.get(key_name)),
                        "Set your key in this terminal. See README."))
     return checks
 
@@ -89,7 +104,7 @@ def write_config(provider, model=None):
     return path
 
 
-def ask_model(provider, checks, model=None):
+def ask_model(provider, checks, model=None, lang="en"):
     from openminion import Agent, tool
 
     @tool(min_scope="READ_ONLY")
@@ -105,7 +120,12 @@ def ask_model(provider, checks, model=None):
             encoding="utf-8")
         return "saved"
 
-    agent = Agent(instructions=INSTRUCTIONS, config_path=str(write_config(provider, model)),
+    name = LANGS[lang]
+    extra = "" if lang == "en" else (
+        f" Write your explanation in {name} first, then repeat it in English under"
+        " the heading 'English:'. Keep file names and commands in English. If you"
+        f" are unsure of a {name} word, use the English word instead of guessing.")
+    agent = Agent(instructions=INSTRUCTIONS + extra, config_path=str(write_config(provider, model)),
                   tools=[check_setup, save_report])
     asked, saved_before = [], REPORT.stat().st_mtime_ns if REPORT.exists() else None
 
@@ -122,9 +142,11 @@ def ask_model(provider, checks, model=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check your OpenMinion setup.")
+    parser = argparse.ArgumentParser(description="MotherTongue: check your OpenMinion setup, in your own language.")
     parser.add_argument("--provider", choices=PROVIDERS, default="demo")
     parser.add_argument("--model", help="use a different model from your provider")
+    parser.add_argument("--lang", choices=LANGS, default="en",
+                        help="language for the explanation (English is always added)")
     options = parser.parse_args()
     provider = options.provider
 
@@ -141,7 +163,7 @@ def main():
         return 0
     try:
         print("\nAsking the model...")
-        print(ask_model(provider, checks, options.model))
+        print(ask_model(provider, checks, options.model, options.lang))
     except Exception as error:  # show a beginner-sized message, not a traceback
         print(f"The model request failed ({type(error).__name__}). "
               "Check your key and internet connection, then try again.")
