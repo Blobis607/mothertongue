@@ -33,6 +33,22 @@ Add `--lang yo` (Yoruba), `ig` (Igbo), `ha` (Hausa) or `sw` (Swahili). The expla
 |---|---|
 | Yoruba, Igbo, Hausa, Swahili | Not yet. Do not trust a translation until this says yes. |
 
+### What research says about these languages
+Published scores for GPT-4o (an older model) on [IrokoBench](https://arxiv.org/abs/2406.03368), a benchmark for African languages (NAACL 2025). Out of 100, tested in each language.
+
+| Language | Knowledge (AfriMMLU) | Reasoning (AfriXNLI) | Maths (AfriMGSM) |
+|---|---|---|---|
+| English | 87.4 | 89.2 | 84.0 |
+| Swahili | 77.4 | 71.5 | 78.8 |
+| Hausa | 67.2 | 75.2 | 64.8 |
+| Igbo | 67.2 | 68.2 | 57.6 |
+| Yoruba | 61.2 | 64.5 | 62.0 |
+
+- All four are well behind English, which is why MotherTongue always adds an English copy.
+- These are quiz-style tasks, not explanations of setup errors, and newer models may do better. Treat them as a warning, not a prediction.
+
+**Yoruba warning:** models often drop or misplace tone marks (diacritics), which can change a word's meaning ([study](https://arxiv.org/abs/2305.06530)). If a Yoruba explanation looks wrong, trust the English copy.
+
 ## Tests
 `python tests/test_checks.py` runs 8 broken setups with no model and no network (8/8 pass on Linux).
 
