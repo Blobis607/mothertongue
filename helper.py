@@ -24,7 +24,7 @@ os.environ["OPENMINION_DATA_ROOT"] = str(STATE / "data")
 PROVIDERS = {
     "demo": ("echo", None),
     "openrouter": ("openai/gpt-4.1-mini", "OPENROUTER_API_KEY"),
-    "groq": ("llama-3.3-70b-versatile", "GROQ_API_KEY"),
+    "groq": ("openai/gpt-oss-120b", "GROQ_API_KEY"),
 }
 
 # code -> language name. Models are weaker in some of these, so the helper
@@ -98,6 +98,10 @@ def write_config(provider, model=None):
     name = "echo" if provider == "demo" else provider
     config = {"default_agent": "helper",
               "agents": {"helper": {"provider": name, "model": model}}}
+    if provider != "demo":
+        # OpenMinion 0.1.26 ignores the agent's model for these providers and
+        # uses providers.<name>.model instead, so set it there too.
+        config["providers"] = {name: {"model": model}}
     path = STATE / ".openminion" / "agents.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(config, indent=2), encoding="utf-8")
@@ -134,7 +138,7 @@ def ask_model(provider, checks, model=None, lang="en"):
         return ask_approval(tool_name, args, approval_id)
 
     result = agent.run("Check my setup and explain it to me.",
-                       approval_callback=approve, timeout_seconds=120)
+                       approval_callback=approve, timeout_seconds=600)  # waiting for y/N counts
     if not asked:
         return str(result.output)
     saved = REPORT.exists() and REPORT.stat().st_mtime_ns != saved_before
@@ -165,8 +169,11 @@ def main():
         print("\nAsking the model...")
         print(ask_model(provider, checks, options.model, options.lang))
     except Exception as error:  # show a beginner-sized message, not a traceback
+        import re
+        detail = re.sub(r"(gsk_|sk-)[A-Za-z0-9_-]+", r"\1***", str(error))[:500]
         print(f"The model request failed ({type(error).__name__}). "
               "Check your key and internet connection, then try again.")
+        print(f"Details (for debugging, keys hidden): {detail}")
         return 1
     return 0
 
