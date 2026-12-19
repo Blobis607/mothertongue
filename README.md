@@ -7,9 +7,8 @@ An OpenMinion 0.1 agent that checks a beginner's setup, explains it in plain Eng
 ## Safest way to run it: GitHub Codespaces (nothing installed on your laptop)
 A Codespace is a computer in the cloud that you use through your browser.
 
-1. Put these files in a new GitHub repository.
-2. On the repository page: **Code > Codespaces > Create codespace on main**.
-3. In the terminal at the bottom:
+1. On this repository's page: **Code > Codespaces > Create codespace on main**.
+2. In the terminal at the bottom:
 
        python -m venv .venv
        source .venv/bin/activate
@@ -20,10 +19,12 @@ A Codespace is a computer in the cloud that you use through your browser.
 Get an API key (a private password for a model service) from OpenRouter or Groq.
 Type these lines, then paste the key when the cursor waits (it stays hidden):
 
-    read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY
-    python helper.py --provider openrouter
+    read -rs GROQ_API_KEY && export GROQ_API_KEY
+    python helper.py --provider groq --model openai/gpt-oss-120b
 
-The default model may cost money. Add `--model <name>` to pick a free one from your provider.
+Nothing shows while you paste the key; that is normal. Paste the whole key, then press Enter.
+Use `--model` to pick a model your account can use (tested: `openai/gpt-oss-120b` on Groq). OpenRouter also works: `--provider openrouter`.
+Each new terminal forgets the key and starts with the virtual environment off, so run `source .venv/bin/activate` and the key line again.
 Never put a key in a file or a chat.
 
 ## Languages
@@ -31,7 +32,8 @@ Add `--lang yo` (Yoruba), `ig` (Igbo), `ha` (Hausa) or `sw` (Swahili). The expla
 
 | Language | Checked by a fluent human? |
 |---|---|
-| Yoruba, Igbo, Hausa, Swahili | Not yet. Do not trust a translation until this says yes. |
+| Yoruba | Real run on 19 Dec: underdots present, tone marks mostly missing. Not yet rated by a fluent speaker. |
+| Igbo, Hausa, Swahili | Not run yet. |
 
 ### What research says about these languages
 Published scores for GPT-4o (an older model) on [IrokoBench](https://arxiv.org/abs/2406.03368), a benchmark for African languages (NAACL 2025). Out of 100, tested in each language.
@@ -59,7 +61,6 @@ Published scores for GPT-4o (an older model) on [IrokoBench](https://arxiv.org/a
 
 ## Status
 - Demo mode tested on Linux, Python 3.13: it uses no AI model and made no network connections.
-- Tool use and the y/N approval tested with a stand-in model server, **not a real model**.
-- The language option is tested only for wiring (the instruction reaches the model), not for translation quality.
-- Not tested on Windows or in Codespaces.
+- **Real model run on 19 Dec 2026** in a GitHub Codespace (Groq, `openai/gpt-oss-120b`), in English and Yoruba. See FINDINGS.md.
+- Windows: the setup commands fail without Python installed (see FINDINGS.md); use a Codespace.
 - Written with AI help (Claude).
