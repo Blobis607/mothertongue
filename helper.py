@@ -96,12 +96,12 @@ def write_config(provider, model=None):
     """Write a small OpenMinion config. It never contains your key."""
     model = model or PROVIDERS[provider][0]
     name = "echo" if provider == "demo" else provider
-    config = {"default_agent": "helper",
-              "agents": {"helper": {"provider": name, "model": model}}}
-    if provider != "demo":
-        # OpenMinion 0.1.26 ignores the agent's model for these providers and
-        # uses providers.<name>.model instead, so set it there too.
-        config["providers"] = {name: {"model": model}}
+    # The supported per-agent model setting is provider_config_overrides.model
+    # (agents.<id>.model is not a supported key and is silently ignored).
+    agent = {"provider": name}
+    if provider != "demo":  # the offline echo provider refuses model overrides
+        agent["provider_config_overrides"] = {"model": model}
+    config = {"default_agent": "helper", "agents": {"helper": agent}}
     path = STATE / ".openminion" / "agents.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(config, indent=2), encoding="utf-8")

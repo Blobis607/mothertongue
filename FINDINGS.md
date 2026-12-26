@@ -16,9 +16,9 @@ OpenMinion 0.1.26. Written by a first-time builder with AI help (Claude). Each i
 ## Real model run
 **19 Dec 2026, GitHub Codespace, Groq, `openai/gpt-oss-120b`:** all four checks `[OK]`; the agent called `check_setup`, explained each result in plain English, then asked to run `save_report`; answering `y` saved `setup-report.md`.
 
-Getting there found the most useful bug of the build:
-- **OpenMinion ignored the agent's `model` for Groq.** Whatever model the agent config named, every request went out as the Groq default `llama-3.3-70b-versatile`, which this account could not use (HTTP 404, "does not exist or you do not have access to it"), although Groq's model page lists it as a production model. Four different models failed with the same message naming `llama-3.3-70b-versatile`.
-- Reproduced offline with a local stand-in server: agent `model` = `llama-3.1-8b-instant` sent `llama-3.3-70b-versatile`; also setting `providers.groq.model` sent the chosen model. MotherTongue now sets both.
+Getting there cost an hour, and taught the most useful lesson of the build:
+- **An unsupported setting was accepted silently.** Our hand-written config put the model at `agents.<id>.model`. That key is not supported by OpenMinion, so it was ignored without any warning, and every request went out as the Groq default `llama-3.3-70b-versatile`, which this account could not use (HTTP 404, "does not exist or you do not have access to it"). Four different models failed with the same message naming `llama-3.3-70b-versatile`.
+- We first reported this as a routing bug ([openminion#1303](https://github.com/openminion/openminion/issues/1303)). A maintainer explained that the supported per-agent setting is `agents.<id>.provider_config_overrides.model`. We re-tested with a local stand-in server: the supported setting sends the chosen model. **So it was not a routing bug; it was our wrong key, accepted with no warning.** OpenMinion's own `setup` never writes `agents.<id>.model`, so the key was our guess. MotherTongue now uses the supported setting.
 - **Yoruba run (same day, `--lang yo`):** the explanation came in Yoruba with underdots (ẹ, ọ, ṣ) but almost no tone marks, followed by the English copy. That matches the published warning that models drop Yoruba tone marks. Not yet rated by a fluent speaker.
 - **Waiting for approval counts toward the turn timeout.** Nobody answered `y` within 120 seconds, and the run ended with `TurnTimeoutError` at the "Allow it?" prompt. MotherTongue now allows 600 seconds. A human-approval step probably should not use the same clock as the model.
 - MotherTongue's own first error message said "check your key", which was wrong: the key was fine. It now also prints the provider's error, with keys hidden.
@@ -33,7 +33,7 @@ Getting there found the most useful bug of the build:
 7. **API key:** Groq showed the key once on its home page, not under "API Keys" where the guide said to name it.
 
 ## Rough edges in OpenMinion (seen while building)
-0. **Agent `model` ignored for Groq** (see Real model run above).
+0. **An unsupported agent key (`agents.<id>.model`) is accepted with no warning** (see Real model run above). A short docs example of the supported per-agent model setting would have saved us an hour.
 0b. **Approval waits count toward `timeout_seconds`** (see Real model run above).
 1. With no config file, `Agent().run()` stops with "config file not found" and no next step.
 2. `openminion setup --provider echo` is rejected, so setup offers no offline option.
@@ -45,4 +45,5 @@ Getting there found the most useful bug of the build:
 - **The first hour decides whether a beginner stays.** Every problem above happened before any AI ran. OpenMinion's first error ("config file not found") should say what to do next.
 - **Offer a no-install path.** A Codespace (or devcontainer) template in the docs would have skipped the Windows Python problem entirely.
 - **Language matters, and models are uneven.** Published IrokoBench scores put GPT-4o's Yoruba well behind its Swahili and English. MotherTongue always adds English and labels which languages a human has checked.
+- **Check the schema before blaming the tool.** Our biggest "bug" was our own config key. A maintainer's reply and a re-test sorted it out within minutes.
 - **Make the safe path the easy path.** `dangerous=True` plus approval was simple to use; the refusal message should keep the agent's answer.
